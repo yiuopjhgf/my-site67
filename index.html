@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Видео Портал — Удаление видео</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+        body { background-color: #0f0f0f; color: #fff; padding: 20px; }
+        .container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .video-wrapper { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; overflow: hidden; }
+        video { width: 100%; height: 100%; }
+        h1 { margin-top: 15px; font-size: 1.3rem; }
+        
+        /* Стили списка видео */
+        .playlist { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .playlist-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: #212121; 
+            padding: 10px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+        }
+        .playlist-item.active { border: 1px solid #ff0000; }
+        .video-info { display: flex; gap: 10px; align-items: center; }
+        .thumb { width: 50px; height: 35px; background: #333; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+        
+        /* Кнопка удаления */
+        .delete-btn {
+            background: #cc0000;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            transition: background 0.2s;
+            z-index: 10; /* Чтобы клик не перехватывался выбором видео */
+        }
+        .delete-btn:hover { background: #ff3333; }
+
+        .admin-panel { background: #1a1a1a; border: 2px dashed #ff0000; padding: 15px; border-radius: 8px; margin-top: 20px; }
+        .admin-panel h2 { font-size: 1rem; color: #ff0000; margin-bottom: 10px; }
+        form { display: flex; flex-direction: column; gap: 10px; }
+        input, button.submit-btn { padding: 10px; background: #272727; border: 1px solid #3e3e3e; color: #fff; border-radius: 4px; outline: none; }
+        button.submit-btn { background: #28a745; border: none; font-weight: bold; cursor: pointer; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- ЛЕВАЯ СТОРОНА: ПЛЕЕР -->
+        <div>
+            <div class="video-wrapper">
+                <video id="main-video" controls autoplay src="https://w3schools.com"></video>
+            </div>
+            <h1 id="video-title">Демонстрационное видео (Кукушка)</h1>
+        </div>
+
+        <!-- ПРАВАЯ СТОРОНА: СПИСОК И АДМИНКА -->
+        <div>
+            <h2>Список воспроизведения</h2>
+            <div class="playlist" id="video-playlist">
+                <!-- Сюда динамически добавляются видео -->
+            </div>
+
+            <!-- АДМИНКА -->
+            <div class="admin-panel">
+                <h2>🔒 Добавить видео из галереи</h2>
+                <form id="admin-form">
+                    <input type="text" id="admin-title" placeholder="Название видео" required>
+                    <input type="file" id="admin-file" accept="video/mp4,video/webm" required>
+                    <button type="submit" class="submit-btn">Опубликовать на сайт</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Изначальный массив с видео
+            let videos = [
+                { id: 1, title: "Демонстрационное видео (Кукушка)", src: "https://w3schools.com" }
+            ];
+
+            const playlist = document.getElementById('video-playlist');
+            const videoPlayer = document.getElementById('main-video');
+            const videoTitle = document.getElementById('video-title');
+            const adminForm = document.getElementById('admin-form');
+
+            // Функция обновления списка на экране
+            function updatePlaylist() {
+                playlist.innerHTML = ''; // Очищаем список перед перерисовкой
+
+                if (videos.length === 0) {
+                    playlist.innerHTML = '<div style="color: #aaa; padding: 10px;">Список пуст</div>';
+                    return;
+                }
+
+                videos.forEach((video) => {
+                    const item = document.createElement('div');
+                    item.classList.add('playlist-item');
+                    
+                    // Если это видео сейчас играет, делаем его активным
+                    if (videoPlayer.src === video.src) {
+                        item.classList.add('active');
+                    }
+
+                    // Внутренняя структура: инфо о видео + кнопка удаления
+                    item.innerHTML = `
+                        <div class="video-info">
+                            <div class="thumb">🎬</div>
+                            <div><strong>${video.title}</strong></div>
+                        </div>
+                        <button class="delete-btn" data-id="${video.id}">Удалить</button>
+                    `;
+
+                    // Клик по самому элементу включает видео
+                    item.addEventListener('click', (e) => {
+                        // Если кликнули на кнопку удаления, не нужно включать видео
+                        if (e.target.classList.contains('delete-btn')) return;
+
+                        document.querySelectorAll('.playlist-item').forEach(i => i.classList.remove('active'));
+                        item.classList.add('active');
+                        videoPlayer.src = video.src;
+                        videoTitle.textContent = video.title;
+                        videoPlayer.play();
+                    });
+
+                    // Логика кнопки удаления
+                    const delBtn = item.querySelector('.delete-btn');
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation(); // Останавливаем событие, чтобы видео не запускалось при удалении
+                        
+                        const idToRemove = parseInt(delBtn.getAttribute('data-id'));
+                        
+                        // Фильтруем массив, убирая удаленный элемент
+                        videos = videos.filter(v => v.id !== idToRemove);
+
+                        // Если удалили то видео, которое сейчас играет, переключаем на первое оставшееся
+                        if (videoPlayer.src === video.src) {
+                            if (videos.length > 0) {
+                                videoPlayer.src = videos[0].src;
+                                videoTitle.textContent = videos[0].title;
+                                videoPlayer.play();
+                            } else {
+                                videoPlayer.src = '';
+                                videoTitle.textContent = 'Видео не выбрано';
+                            }
+                        }
+
+                        // Обновляем список на экране
+                        updatePlaylist();
+                    });
+
+                    playlist.appendChild(item);
+                });
+            }
+
+            // Добавление нового файла
+            adminForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const titleInput = document.getElementById('admin-title').value.trim();
+                const fileInput = document.getElementById('admin-file');
+
+                if (fileInput.files.length === 0) {
+                    alert('Пожалуйста, выберите файл!');
+                    return;
+                }
+
+                const file = fileInput.files[0];
+                const blobUrl = URL.createObjectURL(file);
+
+                // Добавляем видео в массив с уникальным ID (через Date.now())
+                videos.push({
+                    id: Date.now(),
+                    title: titleInput,
+                    src: blobUrl
+                });
+
+                updatePlaylist();
+                adminForm.reset();
+            });
+
+            // Первый запуск
+            updatePlaylist();
+        });
+    </script>
+</body>
+</html>
